@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fast Snow Removal Service | 24/7 Winter Clearing</title>
+  <style>
+    :root {
+      --ice-bg: #e9f4fc;
+      --frost-card: rgba(255, 255, 255, 0.94);
+      --navy: #091e3a;
+      --winter-blue: #134074;
+      --frost-cyan: #7cc6fe;
+      --accent-red: #d62828;
+      --text-main: #16263b;
+      --text-muted: #52657a;
+      --border: #cfe3f2;
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: radial-gradient(circle at top, #f5faff 0%, var(--ice-bg) 65%, #dceefa 100%);
+      color: var(--text-main);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    /* Scroll Progress Bar */
+    .progress-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 3px;
+      width: 0%;
+      z-index: 120;
+      background: linear-gradient(90deg, var(--frost-cyan), #ffffff, var(--accent-red));
+      box-shadow: 0 0 12px rgba(124, 198, 254, 0.8);
+      transition: width 0.08s linear;
+    }
+
+    /* Real Canvas Snowfall */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    .container { max-width: 1140px; margin: 0 auto; padding: 0 20px; position: relative; z-index: 2; }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(9, 30, 58, 0.86);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      transition: box-shadow 0.3s ease, background 0.3s ease;
+    }
+    header.scrolled {
+      background: rgba(9, 30, 58, 0.96);
+      box-shadow: 0 10px 30px rgba(4, 16, 34, 0.25);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 0;
+      gap: 16px;
+    }
+    .brand {
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.06rem;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #5ce1e6;
+      box-shadow: 0 0 0 0 rgba(92, 225, 230, 0.8);
+      animation: pulseRing 2.2s infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(92, 225, 230, 0.8); }
+      70% { box-shadow: 0 0 0 10px rgba(92, 225, 230, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(92, 225, 230, 0); }
+    }
+
+    .nav-links { display: flex; gap: 22px; flex-wrap: wrap; }
+    .nav-links a {
+      position: relative;
+      color: #dcebf7;
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 500;
+      padding-bottom: 3px;
+    }
+    .nav-links a::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 0;
+      height: 2px;
+      background: var(--frost-cyan);
+      transition: width 0.3s var(--ease-spring);
+    }
+    .nav-links a:hover { color: #fff; }
+    .nav-links a:hover::after { width: 100%; }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      color: #fff;
+      padding: 86px 0 72px;
+      overflow: hidden;
+      background: #091e3a;
+    }
+    .hero-bg {
+      position: absolute;
+      inset: -10%;
+      background:
+        linear-gradient(120deg, rgba(9, 30, 58, 0.92) 0%, rgba(19, 64, 116, 0.76) 55%, rgba(9, 30, 58, 0.9) 100%),
+        url("939744591_122121548529517669_8429702352970464144_n.jpg") center/cover no-repeat;
+      transform: translate3d(0, var(--parallax-y, 0px), 0) scale(1.06);
+      transition: transform 0.12s linear;
+      will-change: transform;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 0.95fr;
+      gap: 36px;
+      align-items: center;
+    }
+
+    .hero-stagger > * {
+      opacity: 0;
+      transform: translateY(22px);
+      animation: heroEnter 0.85s var(--ease-spring) forwards;
+    }
+    .hero-stagger > *:nth-child(2) { animation-delay: 0.12s; }
+    .hero-stagger > *:nth-child(3) { animation-delay: 0.22s; }
+    .hero-stagger > *:nth-child(4) { animation-delay: 0.32s; }
+    @keyframes heroEnter {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      margin-bottom: 16px;
+      backdrop-filter: blur(6px);
+    }
+
+    .hero h1 { font-size: clamp(2.15rem, 4.2vw, 3.25rem); line-height: 1.12; margin-bottom: 16px; }
+    .hero p { color: #e4f2fc; font-size: 1.06rem; margin-bottom: 26px; max-width: 55ch; }
+
+    .actions { display: flex; gap: 14px; flex-wrap: wrap; }
+    .btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 13px 22px;
+      border-radius: 12px;
+      font-weight: 700;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.28s var(--ease-spring), box-shadow 0.28s var(--ease-spring);
+      will-change: transform;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #e63946, #b81d24);
+      color: #fff;
+      box-shadow: 0 12px 26px rgba(214, 40, 40, 0.38);
+    }
+    .btn-primary::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 60%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.38), transparent);
+      transform: skewX(-22deg);
+      transition: left 0.65s var(--ease-spring);
+    }
+    .btn-primary:hover::after { left: 150%; }
+    .btn-secondary { background: #fff; color: var(--navy); box-shadow: 0 10px 24px rgba(0,0,0,0.16); }
+
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 28px;
+      max-width: 520px;
+    }
+    .stat {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      padding: 12px 14px;
+      backdrop-filter: blur(6px);
+    }
+    .stat strong { display: block; font-size: 1.25rem; color: #fff; }
+    .stat span { font-size: 0.78rem; color: #cde5f8; }
+
+    /* Tilt Flyer */
+    .tilt-wrap { perspective: 1000px; }
+    .flyer-card {
+      background: #fff;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 3px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 28px 60px rgba(0, 0, 0, 0.35);
+      transform-style: preserve-3d;
+      transition: transform 0.2s ease-out, box-shadow 0.3s ease;
+      animation: floatSlow 6s ease-in-out infinite;
+    }
+    @keyframes floatSlow {
+      0%, 100% { translate: 0 0; }
+      50% { translate: 0 -10px; }
+    }
+    .flyer-card img { display: block; width: 100%; height: auto; }
+
+    /* Sections & Reveal */
+    section { padding: 74px 0; }
+    .section-head { text-align: center; margin-bottom: 40px; }
+    .section-head h2 { font-size: clamp(1.7rem, 3vw, 2.25rem); color: var(--navy); margin-bottom: 8px; }
+    .section-head p { color: var(--text-muted); }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px) scale(0.985);
+      transition: opacity 0.75s var(--ease-spring), transform 0.75s var(--ease-spring);
+      will-change: opacity, transform;
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Services with 3D tilt */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+    .card {
+      background: var(--frost-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 12px 28px rgba(11, 37, 69, 0.08);
+      transform-style: preserve-3d;
+      transition: transform 0.28s var(--ease-spring), box-shadow 0.35s ease;
+    }
+    .card:hover { box-shadow: 0 22px 44px rgba(11, 37, 69, 0.16); }
+    .card-media { overflow: hidden; }
+    .card img {
+      width: 100%;
+      height: 228px;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.65s var(--ease-spring);
+    }
+    .card:hover img { transform: scale(1.07); }
+    .card-body { padding: 20px; }
+    .card-body h3 { color: var(--navy); margin-bottom: 6px; font-size: 1.12rem; }
+    .card-body p { color: var(--text-muted); font-size: 0.94rem; }
+
+    /* Clean Before / After Comparison */
+    .ba-shell {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 18px 42px rgba(11, 37, 69, 0.1);
+    }
+    .ba-grid-clean {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+    .ba-card {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      background: #091e3a;
+    }
+    .ba-card img {
+      width: 100%;
+      height: 430px;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.5s var(--ease-spring);
+    }
+    .ba-card:hover img { transform: scale(1.03); }
+    .ba-chip {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 2;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #fff;
+      background: rgba(9, 30, 58, 0.86);
+      backdrop-filter: blur(6px);
+    }
+
+    /* Gallery */
+    .gallery { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .g-item {
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 3px solid #fff;
+      box-shadow: 0 10px 24px rgba(11, 37, 69, 0.1);
+    }
+    .g-item img {
+      width: 100%;
+      height: 225px;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.6s var(--ease-spring), filter 0.4s ease;
+    }
+    .g-item:hover img { transform: scale(1.09); filter: brightness(1.04); }
+
+    /* About & Quote */
+    .split { display: grid; grid-template-columns: 0.95fr 1.05fr; gap: 32px; align-items: center; }
+    .about-img {
+      width: 100%;
+      border-radius: 18px;
+      border: 4px solid #fff;
+      box-shadow: 0 18px 38px rgba(11, 37, 69, 0.14);
+      transition: transform 0.5s var(--ease-spring);
+    }
+    .about-img:hover { transform: scale(1.02); }
+    .quote-box {
+      background: var(--frost-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 14px 32px rgba(11, 37, 69, 0.08);
+    }
+    .quote-box h3 { color: var(--navy); font-size: 1.45rem; margin-bottom: 8px; }
+    .quote-box p { color: var(--text-muted); margin-bottom: 18px; }
+    .form-row { display: grid; gap: 12px; margin-bottom: 14px; }
+    input, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid #c5d9ea;
+      font-family: inherit;
+      font-size: 0.95rem;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    input:focus, textarea:focus {
+      outline: none;
+      border-color: var(--winter-blue);
+      box-shadow: 0 0 0 4px rgba(19, 64, 116, 0.12);
+    }
+    .note { font-size: 0.86rem; color: var(--winter-blue); margin-top: 10px; min-height: 20px; }
+
+    footer {
+      background: var(--navy);
+      color: #cfe4f5;
+      padding: 30px 0;
+      text-align: center;
+      font-size: 0.92rem;
+    }
+    footer a { color: #fff; }
+
+    @media (max-width: 920px) {
+      .hero-grid, .grid-3, .ba-grid-clean, .split { grid-template-columns: 1fr; }
+      .gallery { grid-template-columns: repeat(2, 1fr); }
+      .ba-card img { height: 340px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #snowCanvas, .flyer-card, .pulse-dot, .btn-primary::after { animation: none !important; }
+      .reveal, .hero-stagger > * { opacity: 1 !important; transform: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress-bar" id="progressBar"></div>
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+  <header id="siteHeader">
+    <div class="container nav">
+      <a class="brand" href="#"><span class="pulse-dot"></span>Fast Snow Removal Service</a>
+      <nav class="nav-links">
+        <a href="#services">Services</a>
+        <a href="#results">Before &amp; After</a>
+        <a href="#gallery">Fleet &amp; Work</a>
+        <a href="#quote">Free Quote</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-bg" id="heroBg"></div>
+    <div class="container hero-grid">
+      <div class="hero-stagger">
+        <span class="badge">24/7 Winter Dispatch • Residential &amp; Commercial</span>
+        <h1>Fast, Reliable Snow Removal All Winter Long</h1>
+        <p>
+          We keep driveways, walkways, parking lots, and commercial properties safe, clear,
+          and accessible—with rapid response, heavy equipment, and affordable seasonal rates.
+        </p>
+        <div class="actions">
+          <a class="btn btn-primary magnetic" href="#quote">Request a Free Quote</a>
+          <a class="btn btn-secondary magnetic" href="mailto:fastsnowremovalservice@gmail.com">Email Dispatch</a>
+        </div>
+        <div class="stats-strip">
+          <div class="stat"><strong class="count" data-target="24">0</strong><span>Hour Storm Dispatch</span></div>
+          <div class="stat"><strong class="count" data-target="100">0</strong><span>% Residential &amp; Lot Care</span></div>
+          <div class="stat"><strong>T770</strong><span>Bobcat &amp; Plow Fleet</span></div>
+        </div>
+      </div>
+
+      <div class="tilt-wrap">
+        <div class="flyer-card" id="tiltFlyer">
+          <img
+            src="934356160_122119937655517669_4734019673420300699_n.jpg"
+            alt="Fast Snow Removal Service winter flyer and services"
+          />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="services">
+    <div class="container">
+      <div class="section-head reveal">
+        <h2>Winter Services</h2>
+        <p>Equipped for single-family homes, multi-unit properties, and commercial lots.</p>
+      </div>
+      <div class="grid-3">
+        <article class="card tilt-card reveal">
+          <div class="card-media">
+            <img src="939707905_122121203559517669_9070807130906939339_n.jpg" alt="Residential driveway snow clearing" />
+          </div>
+          <div class="card-body">
+            <h3>Driveway &amp; Residential Clearing</h3>
+            <p>Clean curb-to-garage plowing so you can get out on time after every storm.</p>
+          </div>
+        </article>
+        <article class="card tilt-card reveal">
+          <div class="card-media">
+            <img src="939744591_122121548529517669_8429702352970464144_n.jpg" alt="Commercial parking lot plowing" />
+          </div>
+          <div class="card-body">
+            <h3>Parking Lot &amp; Commercial Snow Removal</h3>
+            <p>Truck-mounted plows and de-icing support for warehouses, storefronts, and lots.</p>
+          </div>
+        </article>
+        <article class="card tilt-card reveal">
+          <div class="card-media">
+            <img src="939709420_122121549723517669_1109932057840953219_n.jpg" alt="Walkway and sidewalk shoveling" />
+          </div>
+          <div class="card-body">
+            <h3>Walkways, Sidewalks &amp; Salting</h3>
+            <p>Detailed entry shoveling and traction treatment to reduce slip hazards.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="results">
+    <div class="container">
+      <div class="section-head reveal">
+        <h2>Before &amp; After</h2>
+        <p>Real winter turnaround on residential driveways.</p>
+      </div>
+      <div class="ba-shell reveal">
+        <div class="ba-grid-clean">
+          <figure class="ba-card">
+            <span class="ba-chip">BEFORE</span>
+            <img src="939601541_122119021809517669_342841049300912448_n.jpg" alt="Driveway before snow removal" />
+          </figure>
+          <figure class="ba-card">
+            <span class="ba-chip">AFTER</span>
+            <img src="939743642_122119022091517669_4951495683330297633_n.jpg" alt="Driveway after snow removal" />
+          </figure>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="gallery">
+    <div class="container">
+      <div class="section-head reveal">
+        <h2>On-Site Equipment &amp; Properties</h2>
+        <p>Bobcat loaders, commercial trucks, and consistent winter coverage.</p>
+      </div>
+      <div class="gallery">
+        <div class="g-item reveal"><img src="939709643_122119013139517669_8478885595540681202_n.jpg" alt="Bobcat skid steer clearing commercial snow" /></div>
+        <div class="g-item reveal"><img src="939649738_122118170157517669_2696230151155553613_n.jpg" alt="Townhome steps and sidewalks cleared" /></div>
+        <div class="g-item reveal"><img src="939649869_122118995259517669_8489990132854142879_n.jpg" alt="Nighttime residential driveway snow tracks" /></div>
+        <div class="g-item reveal"><img src="939744591_122121548529517669_8429702352970464144_n.jpg" alt="Commercial loading area plowed clean" /></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="quote">
+    <div class="container split">
+      <img
+        class="about-img reveal"
+        src="912163256_122115493515517669_8961151566395815787_n.jpg"
+        alt="Fast Snow Removal Service operator with Bobcat"
+      />
+      <div class="quote-box reveal">
+        <h3>Get Priority Winter Coverage</h3>
+        <p>Send your address and property type for fast storm-day dispatch or seasonal contracts.</p>
+        <form id="quoteForm">
+          <div class="form-row">
+            <input type="text" id="name" placeholder="Your Name" required />
+            <input type="text" id="location" placeholder="Street / Neighborhood or Property Type" required />
+            <textarea id="details" rows="3" placeholder="Driveway, parking lot, walkway, or salting notes..."></textarea>
+          </div>
+          <button class="btn btn-primary magnetic" type="submit">Open Email Quote</button>
+          <div class="note" id="formNote"></div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      <strong>Fast Snow Removal Service</strong> •
+      <a href="mailto:fastsnowremovalservice@gmail.com">fastsnowremovalservice@gmail.com</a>
+    </div>
+  </footer>
+
+  <script>
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // 1. Scroll Progress + Header + Hero Parallax
+    const progressBar = document.getElementById("progressBar");
+    const header = document.getElementById("siteHeader");
+    const heroBg = document.getElementById("heroBg");
+
+    window.addEventListener("scroll", () => {
+      const y = window.scrollY;
+      const docH = document.documentElement.scrollHeight - window.innerHeight;
+      progressBar.style.width = `${docH > 0 ? (y / docH) * 100 : 0}%`;
+      header.classList.toggle("scrolled", y > 24);
+      if (!reduced && heroBg) {
+        heroBg.style.setProperty("--parallax-y", `${Math.min(y * 0.25, 110)}px`);
+      }
+    }, { passive: true });
+
+    // 2. Scroll Reveal
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+          setTimeout(() => entry.target.classList.add("is-visible"), i * 70);
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
+
+    // 3. Counters
+    const counterObs = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const el = entry.target;
+        const target = Number(el.dataset.target);
+        const start = performance.now();
+        const tick = (now) => {
+          const p = Math.min((now - start) / 1100, 1);
+          el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3)));
+          if (p < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+        counterObs.unobserve(el);
+      });
+    }, { threshold: 0.5 });
+    document.querySelectorAll(".count").forEach((c) => counterObs.observe(c));
+
+    // 4. 3D Tilt on Flyer & Service Cards
+    const attachTilt = (el, maxDeg) => {
+      if (reduced) return;
+      el.addEventListener("mousemove", (e) => {
+        const r = el.getBoundingClientRect();
+        const rx = ((e.clientY - r.top) / r.height - 0.5) * -maxDeg;
+        const ry = ((e.clientX - r.left) / r.width - 0.5) * maxDeg;
+        el.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+      });
+      el.addEventListener("mouseleave", () => {
+        el.style.transform = "rotateX(0deg) rotateY(0deg)";
+      });
+    };
+    const tiltFlyer = document.getElementById("tiltFlyer");
+    if (tiltFlyer) attachTilt(tiltFlyer, 11);
+    document.querySelectorAll(".tilt-card").forEach((c) => attachTilt(c, 6));
+
+    // 5. Magnetic Buttons
+    if (!reduced) {
+      document.querySelectorAll(".magnetic").forEach((btn) => {
+        btn.addEventListener("mousemove", (e) => {
+          const r = btn.getBoundingClientRect();
+          const x = (e.clientX - r.left - r.width / 2) * 0.16;
+          const y = (e.clientY - r.top - r.height / 2) * 0.16;
+          btn.style.transform = `translate3d(${x}px, ${y}px, 0) scale(1.03)`;
+        });
+        btn.addEventListener("mouseleave", () => {
+          btn.style.transform = "translate3d(0, 0, 0) scale(1)";
+        });
+      });
+    }
+
+    // 6. Canvas Snowfall
+    const canvas = document.getElementById("snowCanvas");
+    const ctx = canvas.getContext("2d");
+    let flakes = [];
+    const resizeCanvas = () => {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    };
+    const initFlakes = () => {
+      const count = Math.min(95, Math.floor(window.innerWidth / 16));
+      flakes = Array.from({ length: count }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 2.8 + 1.1,
+        vy: Math.random() * 1.1 + 0.55,
+        vx: Math.random() * 0.6 - 0.3,
+        alpha: Math.random() * 0.55 + 0.25,
+        phase: Math.random() * Math.PI * 2
+      }));
+    };
+    resizeCanvas();
+    initFlakes();
+    window.addEventListener("resize", () => { resizeCanvas(); initFlakes(); });
+
+    if (!reduced) {
+      const renderSnow = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const f of flakes) {
+          f.phase += 0.015;
+          f.y += f.vy;
+          f.x += f.vx + Math.sin(f.phase) * 0.35;
+          if (f.y > canvas.height + 10) { f.y = -10; f.x = Math.random() * canvas.width; }
+          if (f.x > canvas.width + 10) f.x = -10;
+          if (f.x < -10) f.x = canvas.width + 10;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(renderSnow);
+      };
+      requestAnimationFrame(renderSnow);
+    }
+
+    // 7. Quote Mailto
+    const form = document.getElementById("quoteForm");
+    const note = document.getElementById("formNote");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("name").value.trim();
+      const loc = document.getElementById("location").value.trim();
+      const details = document.getElementById("details").value.trim();
+      const subject = encodeURIComponent("Snow Removal Quote Request");
+      const body = encodeURIComponent(`Name: ${name}\nProperty: ${loc}\nDetails: ${details}`);
+      window.location.href = `mailto:fastsnowremovalservice@gmail.com?subject=${subject}&body=${body}`;
+      note.textContent = "Opening your email client with the quote details...";
+    });
+  </script>
+</body>
+</html>
